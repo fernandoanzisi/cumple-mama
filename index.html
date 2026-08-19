@@ -274,6 +274,39 @@
 
   .sign .ps { font-size: .95rem; color: var(--ink-soft); margin: 0; text-align: center; }
 
+  /* ---------- sonido ---------- */
+
+  .sound-btn {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: "Karla", sans-serif;
+    font-size: .72rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: rgba(247,227,220,.7);
+    background: rgba(15,10,27,.55);
+    border: 1px solid rgba(247,227,220,.18);
+    border-radius: 999px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: color 160ms ease, border-color 160ms ease;
+  }
+  .sound-btn:hover { color: var(--paper); border-color: rgba(247,227,220,.4); }
+  .sound-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+  .bars i { width: 2px; background: var(--gold); border-radius: 1px; }
+  .bars i:nth-child(1) { height: 5px; }
+  .bars i:nth-child(2) { height: 11px; }
+  .bars i:nth-child(3) { height: 7px; }
+
+  .sound-btn.muted .bars i { background: rgba(247,227,220,.3); height: 3px; }
+
   /* ---------- animaciones ---------- */
 
   @keyframes rise {
@@ -305,6 +338,11 @@
 </style>
 </head>
 <body>
+<button class="sound-btn" id="soundBtn" type="button" aria-pressed="true">
+  <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span id="soundLabel">Sonido</span>
+</button>
+
 <canvas id="confetti" aria-hidden="true"></canvas>
 
 <main class="stage">
@@ -376,6 +414,130 @@
   (function () {
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    /* ---- sonido (sintetizado, sin archivos) ---- */
+
+    var actx = null;
+    var muted = false;
+    var noise = null;
+
+    function audio() {
+      if (muted) return null;
+      if (!actx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        actx = new AC();
+      }
+      if (actx.state === "suspended") actx.resume();
+      return actx;
+    }
+
+    function noiseSource(ctx) {
+      if (!noise) {
+        var len = ctx.sampleRate * 2;
+        noise = ctx.createBuffer(1, len, ctx.sampleRate);
+        var data = noise.getChannelData(0);
+        for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      var src = ctx.createBufferSource();
+      src.buffer = noise;
+      src.loop = true;
+      return src;
+    }
+
+    /* soplido: ruido filtrado con barrido de frecuencia */
+    function playBlow() {
+      var ctx = audio();
+      if (!ctx) return;
+      var t = ctx.currentTime;
+      var src = noiseSource(ctx);
+      var band = ctx.createBiquadFilter();
+      band.type = "bandpass";
+      band.Q.value = 1.1;
+      band.frequency.setValueAtTime(280, t);
+      band.frequency.exponentialRampToValueAtTime(1500, t + 0.12);
+      band.frequency.exponentialRampToValueAtTime(400, t + 0.42);
+      var gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.32, t + 0.07);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      src.connect(band).connect(gain).connect(ctx.destination);
+      src.start(t);
+      src.stop(t + 0.5);
+    }
+
+    /* pop de cotillón + lluvia de papelitos */
+    function playPop() {
+      var ctx = audio();
+      if (!ctx) return;
+      var t = ctx.currentTime;
+
+      var src = noiseSource(ctx);
+      var hp = ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 900;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.5, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      src.connect(hp).connect(g).connect(ctx.destination);
+      src.start(t);
+      src.stop(t + 0.12);
+
+      var osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(620, t);
+      osc.frequency.exponentialRampToValueAtTime(90, t + 0.16);
+      var og = ctx.createGain();
+      og.gain.setValueAtTime(0.28, t);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      osc.connect(og).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.2);
+
+      /* papelitos cayendo */
+      var rain = noiseSource(ctx);
+      var bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 5200;
+      bp.Q.value = 0.8;
+      var rg = ctx.createGain();
+      rg.gain.setValueAtTime(0.0001, t + 0.05);
+      rg.gain.exponentialRampToValueAtTime(0.14, t + 0.18);
+      rg.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+      rain.connect(bp).connect(rg).connect(ctx.destination);
+      rain.start(t + 0.05);
+      rain.stop(t + 1.5);
+    }
+
+    /* campanitas cuando se apagan las tres velitas */
+    function playChime() {
+      var ctx = audio();
+      if (!ctx) return;
+      var notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach(function (f, i) {
+        var t = ctx.currentTime + i * 0.13;
+        var osc = ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.value = f;
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.95);
+      });
+    }
+
+    var soundBtn = document.getElementById("soundBtn");
+    var soundLabel = document.getElementById("soundLabel");
+    soundBtn.addEventListener("click", function () {
+      muted = !muted;
+      soundBtn.classList.toggle("muted", muted);
+      soundBtn.setAttribute("aria-pressed", String(!muted));
+      soundLabel.textContent = muted ? "Sin sonido" : "Sonido";
+      if (muted && actx) actx.suspend();
+    });
+
     /* ---- confetti ---- */
     var canvas = document.getElementById("confetti");
     var ctx = canvas.getContext("2d");
@@ -440,6 +602,7 @@
       sealed.style.display = "none";
       card.hidden = false;
       card.classList.add("unfold");
+      playPop();
       burst(140, window.innerHeight * 0.28);
       card.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
     });
@@ -453,10 +616,12 @@
       c.addEventListener("click", function () {
         if (c.classList.contains("out")) return;
         c.classList.add("out");
+        playBlow();
         out++;
         if (out === candles.length) {
           wish.textContent = "Listo. El deseo ya está pedido — y te lo cumplimos nosotros.";
           wish.classList.add("show");
+          setTimeout(function () { playPop(); playChime(); }, 320);
           burst(90, window.innerHeight * 0.45);
         } else {
           wish.textContent = "Quedan " + (candles.length - out) + ". Seguí soplando.";
