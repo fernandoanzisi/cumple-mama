@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0F0A1B">
+<meta name="description" content="Una tarjeta de cumpleanos para Mama, de Rocco, Fer y Gio.">
+<title>El Cumple de Ma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Karla:ital,wght@0,400;0,600;1,400&family=Caveat:wght@500;700&display=swap">
+
+<style>
+  :root {
+    --night:      #191129;
+    --night-deep: #0F0A1B;
+    --glow:       #4A2E52;
+    --paper:      #F7E3DC;
+    --paper-edge: #EBCEC6;
+    --ink:        #3A1F33;
+    --ink-soft:   #6E4A60;
+    --berry:      #A6335A;
+    --gold:       #E7A63C;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--night-deep);
+    background-image:
+      radial-gradient(120% 80% at 50% 8%, var(--glow) 0%, transparent 55%),
+      linear-gradient(180deg, var(--night) 0%, var(--night-deep) 100%);
+    background-attachment: fixed;
+    color: var(--paper);
+    font-family: "Karla", ui-sans-serif, system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px 56px;
+    overflow-x: hidden;
+  }
+
+  #confetti {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .stage {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 620px;
+    perspective: 1400px;
+  }
+
+  /* ---------- estado cerrado ---------- */
+
+  .sealed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 26px;
+    text-align: center;
+    animation: rise 900ms cubic-bezier(.2,.8,.25,1) both;
+  }
+
+  .sealed .eyebrow {
+    font-size: .78rem;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  .knot {
+    width: 168px;
+    height: 168px;
+    border-radius: 12px;
+    background: linear-gradient(150deg, var(--paper) 0%, var(--paper-edge) 100%);
+    box-shadow: 0 26px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(58,31,51,.12);
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+
+  .knot::before,
+  .knot::after {
+    content: "";
+    position: absolute;
+    background: var(--berry);
+  }
+  .knot::before { inset: 0 auto 0 50%; width: 16px; transform: translateX(-50%); }
+  .knot::after  { inset: 50% 0 auto 0; height: 16px; transform: translateY(-50%); }
+
+  .knot span {
+    position: relative;
+    z-index: 1;
+    font-family: "Caveat", cursive;
+    font-size: 2rem;
+    color: var(--ink);
+    background: var(--paper);
+    padding: 2px 14px;
+    border-radius: 40px;
+    transform: rotate(-4deg);
+  }
+
+  .open-btn {
+    font-family: "Karla", sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    color: var(--night-deep);
+    background: var(--gold);
+    border: 0;
+    border-radius: 999px;
+    padding: 14px 34px;
+    cursor: pointer;
+    transition: transform 180ms ease, box-shadow 180ms ease;
+    box-shadow: 0 12px 30px rgba(231,166,60,.28);
+  }
+  .open-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(231,166,60,.4); }
+  .open-btn:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
+
+  .hint { font-size: .9rem; color: rgba(247,227,220,.55); margin: 0; }
+
+  /* ---------- la tarjeta ---------- */
+
+  .card {
+    background: linear-gradient(168deg, var(--paper) 0%, var(--paper-edge) 100%);
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 46px 40px 40px;
+    box-shadow: 0 40px 90px rgba(0,0,0,.55), inset 0 0 0 1px rgba(58,31,51,.08);
+    transform-origin: top center;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+  }
+
+  .card[hidden] { display: none; }
+
+  .card.unfold { animation: unfold 1100ms cubic-bezier(.16,.9,.24,1) both; }
+
+  .head { display: flex; flex-direction: column; gap: 10px; text-align: center; }
+
+  .date {
+    font-size: .74rem;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+    color: var(--berry);
+  }
+
+  .title {
+    font-family: "Yeseva One", Georgia, serif;
+    font-size: clamp(2.3rem, 8.5vw, 3.9rem);
+    line-height: 1.02;
+    margin: 0;
+    color: var(--berry);
+    text-wrap: balance;
+  }
+
+  .rule {
+    width: 62px;
+    height: 2px;
+    background: var(--gold);
+    align-self: center;
+    border-radius: 2px;
+  }
+
+  .letter { margin: 0; max-width: 46ch; align-self: center; text-align: center; }
+  .letter + .letter { margin-top: -14px; }
+  .letter em { font-style: italic; color: var(--ink-soft); }
+
+  /* ---------- torta ---------- */
+
+  .cake-block { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+
+  .cake { display: flex; flex-direction: column; align-items: center; }
+
+  .candles { display: flex; gap: 30px; align-items: flex-end; }
+
+  .candle {
+    background: none;
+    border: 0;
+    padding: 0 6px 0;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .candle:focus-visible { outline: 2px solid var(--berry); outline-offset: 3px; border-radius: 6px; }
+
+  .flame {
+    width: 13px;
+    height: 20px;
+    border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+    background: radial-gradient(60% 60% at 50% 70%, #FFF3C4 0%, var(--gold) 55%, #D96A2B 100%);
+    box-shadow: 0 0 18px 5px rgba(231,166,60,.55);
+    transform-origin: bottom center;
+    animation: flicker 900ms ease-in-out infinite alternate;
+    transition: opacity 320ms ease, transform 320ms ease;
+  }
+
+  .wick { width: 2px; height: 6px; background: #4A3128; }
+
+  .wax {
+    width: 12px;
+    height: 46px;
+    border-radius: 3px;
+    background: repeating-linear-gradient(135deg, var(--paper) 0 5px, var(--berry) 5px 10px);
+    box-shadow: inset -2px 0 0 rgba(58,31,51,.12);
+  }
+
+  .name {
+    font-family: "Caveat", cursive;
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+  }
+
+  .candle.out .flame { opacity: 0; transform: scale(.2) translateY(6px); animation: none; }
+
+  .tiers { display: flex; flex-direction: column; align-items: center; }
+
+  .tier {
+    background: linear-gradient(180deg, #F3D2CB 0%, #E4B7AE 100%);
+    box-shadow: inset 0 0 0 1px rgba(58,31,51,.1);
+  }
+  .tier.top    { width: 140px; height: 30px; border-radius: 6px 6px 0 0; }
+  .tier.icing  { width: 154px; height: 14px; border-radius: 8px; background: var(--berry); }
+  .tier.bottom { width: 190px; height: 42px; border-radius: 0 0 8px 8px; }
+
+  .plate { width: 218px; height: 7px; border-radius: 0 0 10px 10px; background: rgba(58,31,51,.16); }
+
+  .wish {
+    font-family: "Caveat", cursive;
+    font-size: 1.5rem;
+    color: var(--berry);
+    min-height: 1.6em;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 500ms ease, transform 500ms ease;
+  }
+  .wish.show { opacity: 1; transform: none; }
+
+  /* ---------- firma ---------- */
+
+  .sign {
+    border-top: 1px solid rgba(58,31,51,.14);
+    padding-top: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sign .from { font-size: .72rem; letter-spacing: .26em; text-transform: uppercase; color: var(--ink-soft); }
+
+  .sign .names {
+    font-family: "Caveat", cursive;
+    font-weight: 700;
+    font-size: 2.1rem;
+    color: var(--ink);
+    transform: rotate(-2deg);
+  }
+
+  .sign .ps { font-size: .95rem; color: var(--ink-soft); margin: 0; text-align: center; }
+
+  /* ---------- animaciones ---------- */
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  @keyframes unfold {
+    0%   { opacity: 0; transform: rotateX(-88deg) translateY(24px); }
+    60%  { opacity: 1; }
+    100% { opacity: 1; transform: rotateX(0) translateY(0); }
+  }
+
+  @keyframes flicker {
+    from { transform: scale(1) rotate(-2deg); }
+    to   { transform: scale(1.14, .94) rotate(3deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sealed, .card.unfold { animation: none; }
+    .flame { animation: none; }
+    .open-btn { transition: none; }
+  }
+
+  @media (max-width: 480px) {
+    .card { padding: 34px 24px 30px; }
+    .candles { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<main class="stage">
+  <section class="sealed" id="sealed">
+    <p class="eyebrow">19 de agosto</p>
+    <div class="knot"><span>Para Mamá</span></div>
+    <button class="open-btn" id="openBtn" type="button">Abrir el regalo</button>
+    <p class="hint">Te dejamos algo adentro.</p>
+  </section>
+
+  <article class="card" id="card" hidden>
+    <header class="head">
+      <p class="date">19 de agosto</p>
+      <h1 class="title">¡Feliz cumple, Ma!</h1>
+      <div class="rule"></div>
+    </header>
+
+    <p class="letter">
+      Hoy es tu día y queríamos que lo primero que abras sea esto.
+      Gracias por bancarnos siempre, por estar en cada cosa nuestra,
+      por hacer que esta casa sea la casa.
+    </p>
+
+    <p class="letter">
+      <em>Te amamos mucho. Muchísimo.</em>
+    </p>
+
+    <section class="cake-block">
+      <div class="cake">
+        <div class="candles" id="candles">
+          <button class="candle" type="button" aria-label="Apagar la vela de Rocco">
+            <span class="flame"></span>
+            <span class="wick"></span>
+            <span class="wax"></span>
+            <span class="name">Rocco</span>
+          </button>
+          <button class="candle" type="button" aria-label="Apagar la vela de Fer">
+            <span class="flame"></span>
+            <span class="wick"></span>
+            <span class="wax"></span>
+            <span class="name">Fer</span>
+          </button>
+          <button class="candle" type="button" aria-label="Apagar la vela de Gio">
+            <span class="flame"></span>
+            <span class="wick"></span>
+            <span class="wax"></span>
+            <span class="name">Gio</span>
+          </button>
+        </div>
+        <div class="tiers">
+          <div class="tier top"></div>
+          <div class="tier icing"></div>
+          <div class="tier bottom"></div>
+          <div class="plate"></div>
+        </div>
+      </div>
+      <p class="wish" id="wish">Tocá las tres velitas y pedí un deseo.</p>
+    </section>
+
+    <footer class="sign">
+      <p class="from">Con todo el amor de</p>
+      <p class="names">Rocco, Fer y Gio</p>
+      <p class="ps">Y esto es sólo la tarjeta. El abrazo va en persona.</p>
+    </footer>
+  </article>
+</main>
+
+<script>
+  (function () {
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* ---- confetti ---- */
+    var canvas = document.getElementById("confetti");
+    var ctx = canvas.getContext("2d");
+    var pieces = [];
+    var running = false;
+    var COLORS = ["#E7A63C", "#A6335A", "#F7E3DC", "#EBCEC6", "#D96A2B"];
+
+    function size() {
+      var dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    size();
+    window.addEventListener("resize", size);
+
+    function burst(count, originY) {
+      if (reduce) return;
+      var w = window.innerWidth;
+      for (var i = 0; i < count; i++) {
+        pieces.push({
+          x: w / 2 + (Math.random() - 0.5) * w * 0.6,
+          y: originY + (Math.random() - 0.5) * 60,
+          vx: (Math.random() - 0.5) * 5,
+          vy: Math.random() * -8 - 2,
+          w: 5 + Math.random() * 6,
+          h: 8 + Math.random() * 8,
+          rot: Math.random() * Math.PI,
+          vr: (Math.random() - 0.5) * 0.25,
+          color: COLORS[(Math.random() * COLORS.length) | 0],
+          life: 1
+        });
+      }
+      if (!running) { running = true; requestAnimationFrame(tick); }
+    }
+
+    function tick() {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (var i = pieces.length - 1; i >= 0; i--) {
+        var p = pieces[i];
+        p.vy += 0.22;
+        p.vx *= 0.995;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        if (p.y > window.innerHeight + 40) { pieces.splice(i, 1); continue; }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      if (pieces.length) { requestAnimationFrame(tick); } else { running = false; }
+    }
+
+    /* ---- abrir ---- */
+    var sealed = document.getElementById("sealed");
+    var card = document.getElementById("card");
+
+    document.getElementById("openBtn").addEventListener("click", function () {
+      sealed.style.display = "none";
+      card.hidden = false;
+      card.classList.add("unfold");
+      burst(140, window.innerHeight * 0.28);
+      card.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    });
+
+    /* ---- velitas ---- */
+    var wish = document.getElementById("wish");
+    var candles = Array.prototype.slice.call(document.querySelectorAll(".candle"));
+    var out = 0;
+
+    candles.forEach(function (c) {
+      c.addEventListener("click", function () {
+        if (c.classList.contains("out")) return;
+        c.classList.add("out");
+        out++;
+        if (out === candles.length) {
+          wish.textContent = "Listo. El deseo ya está pedido — y te lo cumplimos nosotros.";
+          wish.classList.add("show");
+          burst(90, window.innerHeight * 0.45);
+        } else {
+          wish.textContent = "Quedan " + (candles.length - out) + ". Seguí soplando.";
+          wish.classList.add("show");
+        }
+      });
+    });
+
+    wish.classList.add("show");
+  })();
+</script>
+</body>
+</html>
